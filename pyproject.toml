@@ -1,0 +1,9 @@
+[tool.ruff]
+line-length = 100
+target-version = "py312"   # укажите свою версию Python
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+# E/W: стиль (pycodestyle), F: ошибки (pyflakes),
+# I: сортировка импортов, B: частые баги, UP: современный синтаксис
+ignore = []
