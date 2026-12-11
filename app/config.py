@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     embedding_dimensions: int = 768
     database_url: str
     max_distance: float = 0.25
+    langfuse_public_key: str | None = None
+    langfuse_secret_key: str | None = None
+    langfuse_host: str = "https://cloud.langfuse.com"
+    app_env: str = "development"
 
     model_config = SettingsConfigDict(
         env_file = BASE_DIR / ".env",

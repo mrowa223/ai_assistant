@@ -7,7 +7,7 @@ from app.schemas.ask import ChatResponse
 from app.services.knowledge import get_context
 
 
-def answer(db: Session, question: str, llm: ChatGoogleGenerativeAI) -> ChatResponse:
+def answer(db: Session, question: str, llm: ChatGoogleGenerativeAI, handler=None) -> ChatResponse:
     context = get_context(db, question)
 
     if not context:
@@ -25,11 +25,16 @@ def answer(db: Session, question: str, llm: ChatGoogleGenerativeAI) -> ChatRespo
     llm = llm.with_structured_output(ChatResponse)
 
     chain = prompt | llm
-    return chain.invoke({"context": context, "question": question})
+    return chain.invoke(
+        {"context": context, "question": question},
+        config={"callbacks": [handler]} if handler else None,
+    )
 
 
-def answer_stream(db: Session, question: str, llm: ChatGoogleGenerativeAI) -> ChatResponse:
-    context = get_context(db, question)
+def answer_stream(db: Session, question: str, llm: ChatGoogleGenerativeAI, handler=None, trace_ids: dict | None = None):
+    # trace_ids: langfuse_trace_id/langfuse_parent_observation_id, т.к. генератор
+    # исполняется в разных потоках и contextvars-родитель здесь недоступен
+    context = get_context(db, question, **(trace_ids or {}))
 
     if not context:
         yield "В базе знаний нет информации для ответа."
@@ -42,5 +47,8 @@ def answer_stream(db: Session, question: str, llm: ChatGoogleGenerativeAI) -> Ch
 
     chain = prompt | llm
 
-    for chunk in chain.stream({"context": context, "question": question}):
+    for chunk in chain.stream(
+        {"context": context, "question": question},
+        config={"callbacks": [handler]} if handler else None,
+    ):
         yield chunk.text

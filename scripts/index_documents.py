@@ -1,3 +1,5 @@
+from langfuse import get_client
+from app.observability import init_langfuse, shutdown_langfuse
 from app.ai.embeddings import EmbeddingTaskType, embed
 from app.config import BASE_DIR
 from app.db.session import SessionLocal
@@ -29,4 +31,10 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    init_langfuse()
+    try:
+        with get_client().start_as_current_observation(as_type="span", name="index-documents") as root:
+            main()
+            root.update(output="done")
+    finally:
+        shutdown_langfuse()  # скрипт короткоживущий: без flush трейсы потеряются
